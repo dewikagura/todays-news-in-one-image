@@ -21,6 +21,13 @@ Stories verified 6 Dec 2026 (UTC) from Reuters / Al Jazeera / Kyodo / AP:
   BG    Saturday 5 Dec, labelled background only: Bitcoin slide
         $58,900 -> $50,800 -> $41,400; US military executes Nidal Hasan
         by firing squad, first in 65 years.
+
+Render pipeline (all geometry in pixels, origin top-left):
+  masthead (title, rules, dateline) -> lead story (headline and body left,
+  night-skyline illustration right) -> 2 rows x 3 cards (mini-illustration,
+  headline, body, source line) -> "yesterday, for context" strip -> footer.
+  Layout numbers live in the LAYOUT block below as named constants, not as
+  inline literals, so a spacing change touches one constant.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -37,6 +44,21 @@ MUTED = (90, 84, 72)
 NAVY = (22, 35, 61)
 NAVY2 = (14, 24, 46)
 GOLD = (232, 190, 90)
+
+# ---------------------------------------------------------------- layout (px)
+# Every vertical spacing on the page is one of these; changing a gap means
+# editing a single constant. Values are the ones the 6 Dec front page shipped with.
+MASTHEAD_TOP = 20       # y of the masthead title
+TITLE_TO_RULE = 72      # title block down to the first rule
+RULE_PAIR_GAP = 6       # gap between the red and black masthead rules
+DATELINE_TOP_GAP = 12   # rule down to the dateline
+DATELINE_TO_RULE = 26   # dateline down to the rule under it
+LEAD_TOP_GAP = 14       # rule under dateline down to the lead block
+CARDS_TOP_GAP = 12      # lead block down to the first card row
+CARD_ROW_GAP = 12       # gap between the two card rows
+BG_STRIP_GAP = 8        # second card row down to the background strip
+FOOTER_BOTTOM = 26      # footer text baseline above the bottom edge
+FOOTER_RULE_GAP = 8     # rule above the footer text
 
 FD = "/usr/share/fonts/truetype/dejavu"
 SERIF_B = os.path.join(FD, "DejaVuSerif-Bold.ttf")
@@ -82,24 +104,24 @@ MX = 28  # side margin
 CW = W - 2 * MX  # 968 content width
 
 # ---------------------------------------------------------------- masthead
-y = 20
+y = MASTHEAD_TOP
 d.text((MX, y), "THE ONE-PAGE NEWS", font=font(SERIF_B, 56), fill=INK)
 tw = d.textlength("THE ONE-PAGE NEWS", font=font(SERIF_B, 56))
 d.text((W - MX - d.textlength("No. 340", font=font(SANS_B, 15)), y + 8),
        "No. 340", font=font(SANS_B, 15), fill=MUTED)
-y += 72
+y += TITLE_TO_RULE
 rule(d, MX, y, W - MX, RED, 4)
-y += 6
+y += RULE_PAIR_GAP
 rule(d, MX, y, W - MX, INK, 2)
-y += 12
+y += DATELINE_TOP_GAP
 dateline = "SUNDAY 6 DECEMBER 2026  ·  THE WORLD IN ONE PAGE  ·  EVERY STORY DATED AND SOURCED"
 d.text(((W - d.textlength(dateline, font=font(SANS_B, 15))) / 2, y),
        dateline, font=font(SANS_B, 15), fill=INK)
-y += 26
+y += DATELINE_TO_RULE
 rule(d, MX, y, W - MX, INK, 2)
 
 # ---------------------------------------------------------------- lead story
-LY = y + 14  # ~150
+LY = y + LEAD_TOP_GAP  # ~150
 LEAD_H = 300
 ILL_X = 640
 ILL_W = W - MX - ILL_X  # 356
@@ -162,7 +184,7 @@ d.text((tx, ty), "SOURCE: REUTERS · AL JAZEERA · XINHUA  —  6 DECEMBER 2026"
        font=font(SANS_B, 13), fill=RED)
 
 # ---------------------------------------------------------------- cards
-CY = LY + LEAD_H + 12
+CY = LY + LEAD_H + CARDS_TOP_GAP
 rule(d, MX, CY - 6, W - MX, INK, 2)
 CARD_W = (CW - 2 * 14) // 3  # 313
 CARD_H = 218
@@ -282,11 +304,11 @@ for row in range(2):
     for col in range(3):
         i = row * 3 + col
         kicker, base, headline, body, source, kind = CARDS[i]
-        draw_card(MX + col * (CARD_W + GAP), CY + row * (CARD_H + 12),
+        draw_card(MX + col * (CARD_W + GAP), CY + row * (CARD_H + CARD_ROW_GAP),
                   kicker, base, headline, body, source, kind)
 
 # ---------------------------------------------------------------- background strip
-BY = CY + 2 * CARD_H + 12 + 8
+BY = CY + 2 * CARD_H + CARD_ROW_GAP + BG_STRIP_GAP
 rule(d, MX, BY, W - MX, INK, 2)
 by = BY + 10
 d.text((MX, by), "YESTERDAY, FOR CONTEXT — SATURDAY 5 DECEMBER",
@@ -299,8 +321,8 @@ bl = wrap(d, bg, font(SANS, 13), CW)
 by = draw_lines(d, bl, MX, by, font(SANS, 13), MUTED, 17)
 
 # ---------------------------------------------------------------- footer
-FY = H - 26
-rule(d, MX, FY - 8, W - MX, BORDER, 1)
+FY = H - FOOTER_BOTTOM
+rule(d, MX, FY - FOOTER_RULE_GAP, W - MX, BORDER, 1)
 d.text((MX, FY), "All stories reported 6 December 2026 (UTC) unless labelled. Sources named on each card.",
        font=font(SANS, 11), fill=MUTED)
 d.text((W - MX - d.textlength("THE ONE-PAGE NEWS", font=font(SANS_B, 11)), FY),
